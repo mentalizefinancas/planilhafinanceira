@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#1B5E20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Financeiro">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Controle Financeiro 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --g1: #1B5E20; --g2: #2E7D32; --g3: #43A047; --g4: #A5D6A7; --g5: #E8F5E9;
+  --red: #C62828; --red-l: #FFEBEE;
+  --blue: #1565C0; --blue-l: #E3F2FD;
+  --text: #1C1C1E; --text2: #48484A; --text3: #8E8E93;
+  --bg: #F5F5F7; --card: #FFFFFF;
+  --shadow: 0 2px 16px rgba(0,0,0,0.08);
+  --radius: 18px; --radius-sm: 12px;
+  font-size: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 90px; }
+
+/* TOP BAR */
+.topbar { background: var(--g1); color: #fff; padding: 52px 20px 20px; position: sticky; top: 0; z-index: 100; }
+.topbar-inner { display: flex; align-items: center; justify-content: space-between; }
+.topbar h1 { font-family: 'DM Serif Display', serif; font-size: 22px; font-weight: 400; }
+.topbar .month-pill { background: rgba(255,255,255,0.2); border-radius: 20px; padding: 6px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
+
+/* BOTTOM NAV */
+.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid #E5E5EA; display: flex; z-index: 200; padding-bottom: env(safe-area-inset-bottom); }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 0 8px; cursor: pointer; transition: color .2s; color: var(--text3); gap: 3px; }
+.nav-item.active { color: var(--g2); }
+.nav-item svg { width: 24px; height: 24px; }
+.nav-item span { font-size: 10px; font-weight: 500; }
+
+/* PAGES */
+.page { display: none; padding: 20px; }
+.page.active { display: block; }
+
+/* CARDS */
+.card { background: var(--card); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 14px; }
+.card-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 4px; }
+
+/* KPI GRID */
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.kpi { background: var(--card); border-radius: var(--radius-sm); padding: 16px; box-shadow: var(--shadow); }
+.kpi-label { font-size: 11px; color: var(--text3); font-weight: 500; margin-bottom: 4px; }
+.kpi-value { font-family: 'DM Serif Display', serif; font-size: 22px; }
+.kpi-value.green { color: var(--g1); }
+.kpi-value.red { color: var(--red); }
+.kpi-value.blue { color: var(--blue); }
+
+/* MONTH SELECTOR */
+.month-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; -ms-overflow-style: none; }
+.month-strip::-webkit-scrollbar { display: none; }
+.month-btn { flex-shrink: 0; padding: 8px 16px; border-radius: 20px; border: none; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all .2s; background: var(--card); color: var(--text2); box-shadow: var(--shadow); }
+.month-btn.active { background: var(--g1); color: #fff; }
+
+/* INPUT ROW */
+.input-section { margin-bottom: 8px; }
+.section-header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 6px; }
+.section-header.income { background: var(--g5); }
+.section-header.expense { background: var(--red-l); }
+.section-header h3 { font-size: 13px; font-weight: 600; }
+.section-header.income h3 { color: var(--g1); }
+.section-header.expense h3 { color: var(--red); }
+
+.input-row { display: flex; align-items: center; padding: 11px 14px; background: var(--card); border-radius: var(--radius-sm); margin-bottom: 5px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); gap: 10px; }
+.input-row label { flex: 1; font-size: 14px; color: var(--text2); }
+.input-row input { width: 120px; text-align: right; border: none; background: var(--g5); border-radius: 8px; padding: 7px 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; color: var(--blue); outline: none; }
+.input-row input:focus { background: #dceefb; }
+.input-row input.expense-input { background: var(--red-l); color: var(--red); }
+.input-row input.expense-input:focus { background: #ffc9c9; }
+
+.cat-header { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .6px; padding: 10px 4px 4px; }
+
+/* TOTALS ROW */
+.total-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-radius: var(--radius-sm); margin-top: 6px; }
+.total-row.income-total { background: var(--g2); }
+.total-row.expense-total { background: var(--red); }
+.total-row.balance { background: var(--blue); margin-top: 10px; }
+.total-row span { color: #fff; font-size: 14px; font-weight: 600; }
+.total-row .val { font-family: 'DM Serif Display', serif; font-size: 20px; color: #fff; }
+
+/* METAS */
+.meta-card { background: var(--card); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 10px; box-shadow: var(--shadow); }
+.meta-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.meta-name { font-size: 15px; font-weight: 600; color: var(--text); }
+.meta-prazo { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.meta-pct { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--g2); }
+.progress-bar { height: 8px; background: var(--g5); border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--g2), var(--g3)); border-radius: 10px; transition: width .5s ease; }
+.meta-values { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); }
+.meta-edit { display: flex; gap: 6px; margin-top: 10px; }
+.meta-edit input { flex: 1; border: 1px solid #E5E5EA; border-radius: 8px; padding: 7px 10px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--blue); outline: none; }
+.meta-edit input:focus { border-color: var(--g3); }
+.meta-edit .btn-save { background: var(--g2); color: #fff; border: none; border-radius: 8px; padding: 7px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+/* DASHBOARD */
+.saldo-hero { background: linear-gradient(135deg, var(--g1) 0%, var(--g3) 100%); border-radius: var(--radius); padding: 28px 24px; margin-bottom: 14px; color: #fff; box-shadow: var(--shadow); }
+.saldo-hero .label { font-size: 12px; opacity: .8; margin-bottom: 6px; font-weight: 500; text-transform: uppercase; letter-spacing: .8px; }
+.saldo-hero .value { font-family: 'DM Serif Display', serif; font-size: 42px; line-height: 1; margin-bottom: 4px; }
+.saldo-hero .sub { font-size: 13px; opacity: .7; }
+
+.month-summary { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.month-summary::-webkit-scrollbar { display: none; }
+.month-chip { flex-shrink: 0; background: var(--card); border-radius: var(--radius-sm); padding: 14px 16px; min-width: 100px; box-shadow: var(--shadow); }
+.month-chip .m { font-size: 11px; font-weight: 700; color: var(--text3); margin-bottom: 4px; }
+.month-chip .s { font-family: 'DM Serif Display', serif; font-size: 16px; }
+.month-chip .s.pos { color: var(--g2); }
+.month-chip .s.neg { color: var(--red); }
+
+/* FLUXO */
+.fluxo-table { width: 100%; }
+.fluxo-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-radius: var(--radius-sm); margin-bottom: 5px; }
+.fluxo-row.header { background: var(--g5); }
+.fluxo-row.in { background: #F0FFF0; }
+.fluxo-row.out { background: var(--red-l); }
+.fluxo-row.balance { background: var(--blue-l); }
+.fluxo-row.final { background: var(--g1); }
+.fluxo-row label { font-size: 14px; font-weight: 500; }
+.fluxo-row .fval { font-family: 'DM Serif Display', serif; font-size: 18px; }
+.fluxo-row.in label, .fluxo-row.in .fval { color: var(--g1); }
+.fluxo-row.out label, .fluxo-row.out .fval { color: var(--red); }
+.fluxo-row.balance label, .fluxo-row.balance .fval { color: var(--blue); }
+.fluxo-row.final label, .fluxo-row.final .fval { color: #fff; }
+.fluxo-row.header label { color: var(--text3); font-size: 12px; }
+.fluxo-row.header .fval { color: var(--text3); font-size: 12px; font-family: 'DM Sans', sans-serif; font-weight: 600; }
+
+/* MINI CHART */
+.chart-wrap { margin: 10px 0; overflow-x: auto; }
+.bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 100px; padding: 0 4px; min-width: max-content; }
+.bar-group { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.bar-group .bars { display: flex; gap: 3px; align-items: flex-end; }
+.bar { width: 14px; border-radius: 4px 4px 0 0; transition: height .4s ease; min-height: 3px; }
+.bar.inc { background: var(--g3); }
+.bar.exp { background: var(--red); }
+.bar-group .lbl { font-size: 9px; color: var(--text3); font-weight: 600; }
+
+/* INSTALL BANNER */
+.install-banner { background: var(--g1); color: #fff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; border-radius: var(--radius-sm); }
+.install-banner p { font-size: 13px; line-height: 1.4; flex: 1; }
+.install-banner p strong { display: block; font-size: 14px; margin-bottom: 2px; }
+.install-banner button { background: #fff; color: var(--g1); border: none; border-radius: 8px; padding: 8px 14px; font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.install-banner .close-btn { background: none; color: rgba(255,255,255,.6); border: none; font-size: 20px; cursor: pointer; padding: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+
+/* MODAL */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 300; align-items: flex-end; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--card); border-radius: 24px 24px 0 0; padding: 24px 20px 40px; width: 100%; max-height: 60vh; overflow-y: auto; }
+.modal h3 { font-family: 'DM Serif Display', serif; font-size: 22px; margin-bottom: 16px; }
+.modal-btn { display: block; width: 100%; padding: 14px; border-radius: var(--radius-sm); border: none; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; text-align: center; margin-bottom: 8px; }
+.modal-btn.primary { background: var(--g1); color: #fff; }
+.modal-btn.secondary { background: var(--g5); color: var(--g1); }
+
+/* PIZZA CHART */
+.pizza-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.pizza-svg { width: 200px; height: 200px; }
+.pizza-legend { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.legend-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.legend-label { flex: 1; color: var(--text2); }
+.legend-pct { font-weight: 600; color: var(--text); }
+
+/* UTIL */
+.fmt-currency { white-space: nowrap; }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text3); }
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <h1>💰 Financeiro 2026</h1>
+    <div class="month-pill" onclick="openMonthModal()">
+      <span id="current-month-label">Jan 2026</span> ▾
+    </div>
+  </div>
+</div>
+
+<!-- PAGES -->
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div id="install-banner" class="install-banner" style="display:none">
+    <button class="close-btn" onclick="document.getElementById('install-banner').style.display='none'">×</button>
+    <p><strong>📲 Instalar como App</strong>Adicione à tela inicial para usar offline!</p>
+    <button onclick="installPWA()">Instalar</button>
+  </div>
+
+  <!-- Dois heroes lado a lado -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+    <div class="saldo-hero" style="margin-bottom:0;padding:20px 16px">
+      <div class="label" style="font-size:10px">SALDO DO MÊS</div>
+      <div style="font-family:'DM Serif Display',serif;font-size:26px;line-height:1.1;margin:4px 0" id="dash-saldo-mensal">R$ 0,00</div>
+      <div style="font-size:11px;opacity:.7" id="dash-mes-nome">Abril 2026</div>
+    </div>
+    <div class="saldo-hero" style="margin-bottom:0;padding:20px 16px;background:linear-gradient(135deg,#1565C0,#1E88E5)">
+      <div class="label" style="font-size:10px">SALDO ANUAL</div>
+      <div style="font-family:'DM Serif Display',serif;font-size:26px;line-height:1.1;margin:4px 0" id="dash-saldo-anual">R$ 0,00</div>
+      <div style="font-size:11px;opacity:.7">Acumulado 2026</div>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Receita Total</div>
+      <div class="kpi-value green fmt-currency" id="dash-receita">R$ 0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Despesa Total</div>
+      <div class="kpi-value red fmt-currency" id="dash-despesa">R$ 0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Receita do Mês</div>
+      <div class="kpi-value green fmt-currency" id="dash-mes-rec">R$ 0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Taxa Poupança</div>
+      <div class="kpi-value green" id="dash-poupanca">0%</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Receitas vs Despesas por Mês</div>
+    <div class="chart-wrap">
+      <div class="bar-chart" id="bar-chart"></div>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:6px;padding-left:4px">
+      <div style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text3)"><div style="width:10px;height:10px;background:var(--g3);border-radius:2px"></div>Receita</div>
+      <div style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text3)"><div style="width:10px;height:10px;background:var(--red);border-radius:2px"></div>Despesa</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Despesas por Categoria (Ano)</div>
+    <div class="pizza-wrap">
+      <svg class="pizza-svg" viewBox="0 0 200 200" id="pizza-svg"></svg>
+      <div class="pizza-legend" id="pizza-legend"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Resumo por Mês</div>
+    <div class="month-summary" id="month-summary"></div>
+  </div>
+</div>
+
+<!-- LANÇAMENTOS -->
+<div class="page" id="page-lancamentos">
+  <div class="month-strip" id="month-strip"></div>
+
+  <!-- RECEITAS -->
+  <div class="section-header income">
+    <span>📈</span>
+    <h3>Receitas</h3>
+  </div>
+  <div id="receita-inputs"></div>
+  <div class="total-row income-total">
+    <span>Total Receitas</span>
+    <span class="val fmt-currency" id="total-receita">R$ 0,00</span>
+  </div>
+
+  <div style="height:16px"></div>
+
+  <!-- DESPESAS -->
+  <div class="section-header expense">
+    <span>📉</span>
+    <h3>Despesas</h3>
+  </div>
+  <div id="despesa-inputs"></div>
+  <div class="total-row expense-total">
+    <span>Total Despesas</span>
+    <span class="val fmt-currency" id="total-despesa">R$ 0,00</span>
+  </div>
+  <div class="total-row balance">
+    <span>Saldo do Mês</span>
+    <span class="val fmt-currency" id="saldo-mes">R$ 0,00</span>
+  </div>
+</div>
+
+<!-- METAS -->
+<div class="page" id="page-metas">
+  <div class="kpi-grid" style="margin-bottom:14px">
+    <div class="kpi">
+      <div class="kpi-label">Metas Ativas</div>
+      <div class="kpi-value green" id="metas-count">0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total Economizado</div>
+      <div class="kpi-value blue fmt-currency" id="metas-economizado">R$ 0</div>
+    </div>
+  </div>
+  <div id="metas-list"></div>
+  <button onclick="addMeta()" style="width:100%;padding:14px;background:var(--g5);border:2px dashed var(--g4);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;color:var(--g2);cursor:pointer;margin-top:4px">+ Nova Meta</button>
+</div>
+
+<!-- FLUXO -->
+<div class="page" id="page-fluxo">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+    <div class="saldo-hero" style="margin-bottom:0;padding:20px 16px">
+      <div class="label" style="font-size:10px">SALDO DO MÊS</div>
+      <div style="font-family:'DM Serif Display',serif;font-size:26px;line-height:1.1;margin:4px 0" id="fluxo-saldo-mensal">R$ 0,00</div>
+      <div style="font-size:11px;opacity:.7" id="fluxo-mes-nome">Abril 2026</div>
+    </div>
+    <div class="saldo-hero" style="margin-bottom:0;padding:20px 16px;background:linear-gradient(135deg,#1565C0,#1E88E5)">
+      <div class="label" style="font-size:10px">SALDO ANUAL</div>
+      <div style="font-family:'DM Serif Display',serif;font-size:26px;line-height:1.1;margin:4px 0" id="fluxo-saldo-anual">R$ 0,00</div>
+      <div style="font-size:11px;opacity:.7">Soma dos meses</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Saldo Mensal — meses lançados</div>
+    <div id="fluxo-list"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-item active" onclick="goPage('dashboard',this)">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+    <span>Início</span>
+  </div>
+  <div class="nav-item" onclick="goPage('lancamentos',this)">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
+    <span>Lançar</span>
+  </div>
+  <div class="nav-item" onclick="goPage('metas',this)">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.07 4.93l-1.41 1.41A8 8 0 0 1 20 12a8 8 0 0 1-8 8A8 8 0 0 1 4 12a8 8 0 0 1 3.34-6.49L5.93 4.07A9.93 9.93 0 0 0 2 12a10 10 0 0 0 10 10A10 10 0 0 0 22 12a9.93 9.93 0 0 0-2.93-7.07zM11 2h2v10h-2z"/></svg>
+    <span>Metas</span>
+  </div>
+  <div class="nav-item" onclick="goPage('fluxo',this)">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/></svg>
+    <span>Fluxo</span>
+  </div>
+</nav>
+
+<!-- MODAL: Month Picker -->
+<div class="modal-overlay" id="month-modal" onclick="if(event.target===this)closeMonthModal()">
+  <div class="modal">
+    <h3>Selecionar Mês</h3>
+    <div id="modal-months"></div>
+    <button class="modal-btn secondary" onclick="closeMonthModal()">Fechar</button>
+  </div>
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const RECEITA_ITEMS = [
+  'Salário / Pró-labore','Freelance / Renda Extra','Rendimento Investimentos','Outros Recebimentos'
+];
+const DESP_CATS = [
+  { cat: '🏠 Moradia', items: ['Aluguel / Financiamento','Condomínio','Água','Luz / Energia','Internet / Telefone'] },
+  { cat: '🍽️ Alimentação', items: ['Supermercado','Restaurantes / Delivery','Padaria / Lanches'] },
+  { cat: '🚗 Transporte', items: ['Combustível','Uber / Transporte','Seguro do Carro','Manutenção Veículo'] },
+  { cat: '💊 Saúde', items: ['Plano de Saúde','Farmácia','Consultas / Exames'] },
+  { cat: '🎓 Educação', items: ['Escola / Faculdade','Cursos / Livros'] },
+  { cat: '🎉 Lazer', items: ['Streaming / Assinaturas','Cinema / Shows','Viagens','Hobbies'] },
+  { cat: '👔 Pessoal', items: ['Roupas / Calçados','Higiene / Beleza','Academia'] },
+  { cat: '💳 Financeiro', items: ['Cartão de Crédito','Parcelas','Seguros'] },
+];
+const DEFAULT_METAS = [
+  { nome: '💰 Reserva de Emergência', alvo: 15000, prazo: 'Dez/2026', economizado: 0 },
+  { nome: '✈️ Viagem / Férias', alvo: 5000, prazo: 'Jun/2026', economizado: 0 },
+  { nome: '🏠 Entrada Imóvel / Reforma', alvo: 30000, prazo: 'Dez/2026', economizado: 0 },
+  { nome: '🎓 Curso / Educação', alvo: 3000, prazo: 'Set/2026', economizado: 0 },
+];
+
+let currentMonth = new Date().getMonth();
+let deferredPrompt = null;
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem('fin2026') || '{}'); } catch { return {}; }
+}
+function saveData(d) { localStorage.setItem('fin2026', JSON.stringify(d)); }
+
+function getData() {
+  const d = loadData();
+  if (!d.meses) d.meses = {};
+  if (!d.metas) d.metas = DEFAULT_METAS;
+  if (!d.saldoInicial) d.saldoInicial = 0;
+  return d;
+}
+
+function fmt(v) {
+  return 'R$ ' + Number(v||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function getMonthData(m) {
+  const d = getData();
+  return d.meses[m] || { receitas: {}, despesas: {} };
+}
+
+function calcMonth(m) {
+  const md = getMonthData(m);
+  const rec = Object.values(md.receitas||{}).reduce((a,b)=>a+(+b||0),0);
+  const desp = Object.values(md.despesas||{}).reduce((a,b)=>a+(+b||0),0);
+  return { rec, desp, saldo: rec - desp };
+}
+
+// ─── PAGES ───────────────────────────────────────────────────────────────────
+function goPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  el.classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'lancamentos') renderLancamentos();
+  if (name === 'metas') renderMetas();
+  if (name === 'fluxo') renderFluxo();
+}
+
+// ─── MONTH ───────────────────────────────────────────────────────────────────
+function openMonthModal() {
+  document.getElementById('month-modal').classList.add('open');
+  const el = document.getElementById('modal-months');
+  el.innerHTML = MESES.map((m,i) => `
+    <button class="modal-btn ${i===currentMonth?'primary':'secondary'}" onclick="selectMonth(${i})">${m} 2026</button>
+  `).join('');
+}
+function closeMonthModal() { document.getElementById('month-modal').classList.remove('open'); }
+function selectMonth(i) {
+  currentMonth = i;
+  document.getElementById('current-month-label').textContent = MESES[i]+' 2026';
+  closeMonthModal();
+  renderLancamentos();
+  updateMonthStrip();
+}
+function updateMonthStrip() {
+  document.querySelectorAll('.month-btn').forEach((b,i) => {
+    b.classList.toggle('active', i === currentMonth);
+  });
+}
+
+// ─── LANCAMENTOS ─────────────────────────────────────────────────────────────
+function renderLancamentos() {
+  const md = getMonthData(currentMonth);
+  
+  // Month strip
+  const strip = document.getElementById('month-strip');
+  strip.innerHTML = MESES.map((m,i) => `
+    <button class="month-btn ${i===currentMonth?'active':''}" onclick="selectMonth(${i})">${m}</button>
+  `).join('');
+
+  // Receitas
+  const recEl = document.getElementById('receita-inputs');
+  recEl.innerHTML = RECEITA_ITEMS.map(item => `
+    <div class="input-row">
+      <label>${item}</label>
+      <input type="number" min="0" step="0.01" placeholder="0,00"
+        value="${md.receitas[item]||''}"
+        data-type="receita" data-key="${item}"
+        oninput="updateValue(this)">
+    </div>
+  `).join('');
+
+  // Despesas
+  const despEl = document.getElementById('despesa-inputs');
+  despEl.innerHTML = DESP_CATS.map(({cat, items}) => `
+    <div class="cat-header">${cat}</div>
+    ${items.map(item => `
+      <div class="input-row">
+        <label>${item}</label>
+        <input type="number" min="0" step="0.01" placeholder="0,00"
+          value="${md.despesas[item]||''}"
+          data-type="despesa" data-key="${item}"
+          class="expense-input"
+          oninput="updateValue(this)">
+      </div>
+    `).join('')}
+  `).join('');
+
+  updateTotals();
+}
+
+function updateValue(el) {
+  const d = getData();
+  if (!d.meses[currentMonth]) d.meses[currentMonth] = { receitas:{}, despesas:{} };
+  const type = el.dataset.type === 'receita' ? 'receitas' : 'despesas';
+  d.meses[currentMonth][type][el.dataset.key] = parseFloat(el.value)||0;
+  saveData(d);
+  updateTotals();
+}
+
+function updateTotals() {
+  const {rec, desp, saldo} = calcMonth(currentMonth);
+  document.getElementById('total-receita').textContent = fmt(rec);
+  document.getElementById('total-despesa').textContent = fmt(desp);
+  document.getElementById('saldo-mes').textContent = fmt(saldo);
+}
+
+function saveAndRefresh() {
+  renderFluxo();
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function renderDashboard() {
+  let totalRec=0, totalDesp=0;
+  const monthlySaldos = MESES.map((_,i) => {
+    const {rec,desp,saldo} = calcMonth(i);
+    totalRec += rec; totalDesp += desp;
+    return {saldo, rec, desp};
+  });
+  const saldoAnual = totalRec - totalDesp;
+  const poupanca = totalRec > 0 ? (saldoAnual/totalRec*100) : 0;
+  const {rec: mesRec, saldo: mesSaldo} = calcMonth(currentMonth);
+  const nomeMes = MESES[currentMonth] + ' 2026';
+
+  document.getElementById('dash-saldo-mensal').textContent = fmt(mesSaldo);
+  document.getElementById('dash-saldo-mensal').style.color = mesSaldo >= 0 ? '#fff' : '#FFCDD2';
+  document.getElementById('dash-mes-nome').textContent = nomeMes;
+  document.getElementById('dash-saldo-anual').textContent = fmt(saldoAnual);
+  document.getElementById('dash-saldo-anual').style.color = saldoAnual >= 0 ? '#fff' : '#FFCDD2';
+  document.getElementById('dash-receita').textContent = fmt(totalRec);
+  document.getElementById('dash-despesa').textContent = fmt(totalDesp);
+  document.getElementById('dash-mes-rec').textContent = fmt(mesRec);
+  document.getElementById('dash-poupanca').textContent = poupanca.toFixed(1)+'%';
+
+  // Bar chart
+  const maxVal = Math.max(...monthlySaldos.map(m => Math.max(m.rec, m.desp)), 1);
+  const H = 90;
+  document.getElementById('bar-chart').innerHTML = MESES.map((m,i) => {
+    const {rec,desp} = monthlySaldos[i];
+    const rh = Math.max(Math.round((rec/maxVal)*H), rec>0?4:0);
+    const dh = Math.max(Math.round((desp/maxVal)*H), desp>0?4:0);
+    return `<div class="bar-group">
+      <div class="bars">
+        <div class="bar inc" style="height:${rh}px"></div>
+        <div class="bar exp" style="height:${dh}px"></div>
+      </div>
+      <div class="lbl">${m}</div>
+    </div>`;
+  }).join('');
+
+  // Month chips
+  document.getElementById('month-summary').innerHTML = MESES.map((m,i) => {
+    const {saldo} = monthlySaldos[i];
+    return `<div class="month-chip">
+      <div class="m">${m}</div>
+      <div class="s ${saldo>=0?'pos':'neg'}">${fmt(saldo)}</div>
+    </div>`;
+  }).join('');
+
+  renderPizza();
+}
+
+// ─── METAS ───────────────────────────────────────────────────────────────────
+function renderMetas() {
+  const d = getData();
+  const metas = d.metas || [];
+  let totalEcon = metas.reduce((a,m)=>a+(+m.economizado||0),0);
+
+  document.getElementById('metas-count').textContent = metas.length;
+  document.getElementById('metas-economizado').textContent = fmt(totalEcon);
+
+  document.getElementById('metas-list').innerHTML = metas.map((m,i) => {
+    const pct = m.alvo > 0 ? Math.min(100, (m.economizado/m.alvo)*100) : 0;
+    const falta = Math.max(0, m.alvo - m.economizado);
+    return `<div class="meta-card">
+      <div class="meta-top">
+        <div>
+          <div class="meta-name">${m.nome}</div>
+          <div class="meta-prazo">Prazo: ${m.prazo}</div>
+        </div>
+        <div class="meta-pct">${pct.toFixed(0)}%</div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="meta-values">
+        <span>Economizado: ${fmt(m.economizado)}</span>
+        <span>Falta: ${fmt(falta)}</span>
+      </div>
+      <div class="meta-edit">
+        <input type="number" placeholder="Economizado" value="${m.economizado||''}" 
+          oninput="updateMeta(${i},'economizado',this.value)">
+        <input type="number" placeholder="Alvo R$" value="${m.alvo||''}"
+          oninput="updateMeta(${i},'alvo',this.value)">
+        <button class="btn-save" onclick="deleteMeta(${i})">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateMeta(i, field, val) {
+  const d = getData();
+  d.metas[i][field] = parseFloat(val)||0;
+  saveData(d);
+  renderMetas();
+}
+
+function deleteMeta(i) {
+  if (!confirm('Remover esta meta?')) return;
+  const d = getData(); d.metas.splice(i,1); saveData(d); renderMetas();
+}
+
+function addMeta() {
+  const nome = prompt('Nome da meta:');
+  if (!nome) return;
+  const alvo = parseFloat(prompt('Valor alvo (R$):')||'0')||0;
+  const prazo = prompt('Prazo (ex: Dez/2026):')||'2026';
+  const d = getData();
+  d.metas.push({ nome, alvo, prazo, economizado: 0 });
+  saveData(d); renderMetas();
+}
+
+// ─── FLUXO ───────────────────────────────────────────────────────────────────
+function renderFluxo() {
+  const {rec: mesRec, desp: mesDesp, saldo: mesSaldo} = calcMonth(currentMonth);
+
+  // Saldo anual = soma apenas dos meses com lançamentos
+  let saldoAnual = 0;
+  const rows = MESES.map((m, i) => {
+    const {rec, desp, saldo} = calcMonth(i);
+    const temDados = rec > 0 || desp > 0;
+    if (temDados) saldoAnual += saldo;
+    return { m, rec, desp, saldo, temDados };
+  });
+
+  // Atualiza cards do topo
+  const elMensal = document.getElementById('fluxo-saldo-mensal');
+  elMensal.textContent = fmt(mesSaldo);
+  elMensal.style.color = mesSaldo >= 0 ? '#fff' : '#FFCDD2';
+  document.getElementById('fluxo-mes-nome').textContent = MESES[currentMonth] + ' 2026';
+
+  const elAnual = document.getElementById('fluxo-saldo-anual');
+  elAnual.textContent = fmt(saldoAnual);
+  elAnual.style.color = saldoAnual >= 0 ? '#fff' : '#FFCDD2';
+
+  // Lista mensal — só mostra meses com dados
+  const comDados = rows.filter(r => r.temDados);
+
+  if (comDados.length === 0) {
+    document.getElementById('fluxo-list').innerHTML = `
+      <div style="text-align:center;padding:30px 0;color:var(--text3)">
+        <div style="font-size:36px;margin-bottom:8px">📋</div>
+        <div style="font-size:14px">Nenhum lançamento ainda.<br>Vá em Lançar para adicionar.</div>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('fluxo-list').innerHTML = comDados.map(r => {
+    const cor = r.saldo >= 0 ? 'var(--g1)' : 'var(--red)';
+    const bg  = r.saldo >= 0 ? 'var(--g5)' : 'var(--red-l)';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:var(--radius-sm);margin-bottom:8px;background:${bg}">
+      <div>
+        <div style="font-size:15px;font-weight:700;color:${cor}">${r.m} 2026</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:3px">
+          📈 ${fmt(r.rec)} &nbsp;•&nbsp; 📉 ${fmt(r.desp)}
+        </div>
+      </div>
+      <div style="font-family:'DM Serif Display',serif;font-size:22px;color:${cor};text-align:right">
+        ${fmt(r.saldo)}
+      </div>
+    </div>`;
+  }).join('') + `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:var(--radius-sm);background:var(--g1);margin-top:4px">
+      <div style="font-size:14px;font-weight:700;color:#fff">Total Anual</div>
+      <div style="font-family:'DM Serif Display',serif;font-size:22px;color:${saldoAnual>=0?'#fff':'#FFCDD2'}">${fmt(saldoAnual)}</div>
+    </div>`;
+}
+
+// ─── PIZZA CHART ─────────────────────────────────────────────────────────────
+const PIZZA_COLORS = ['#2E7D32','#1565C0','#E65100','#6A1B9A','#00838F','#C62828','#F9A825','#37474F','#AD1457','#0277BD','#558B2F','#4E342E'];
+
+function renderPizza() {
+  // Soma despesas por categoria em todos os meses
+  const catTotals = {};
+  DESP_CATS.forEach(({cat, items}) => {
+    let total = 0;
+    items.forEach(item => {
+      for (let m = 0; m < 12; m++) {
+        const md = getMonthData(m);
+        total += +(md.despesas[item]||0);
+      }
+    });
+    if (total > 0) catTotals[cat] = total;
+  });
+
+  const cats = Object.keys(catTotals);
+  const vals = cats.map(c => catTotals[c]);
+  const total = vals.reduce((a,b)=>a+b,0);
+
+  const svg = document.getElementById('pizza-svg');
+  const legend = document.getElementById('pizza-legend');
+
+  if (total === 0) {
+    svg.innerHTML = `<circle cx="100" cy="100" r="80" fill="#ECEFF1"/><text x="100" y="108" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="13" fill="#90A4AE">Sem despesas</text>`;
+    legend.innerHTML = '';
+    return;
+  }
+
+  // Draw pie slices
+  let startAngle = -Math.PI / 2;
+  const cx = 100, cy = 100, r = 90, inner = 45;
+  let slices = '';
+
+  vals.forEach((val, i) => {
+    const angle = (val / total) * 2 * Math.PI;
+    const endAngle = startAngle + angle;
+    const x1 = cx + r * Math.cos(startAngle), y1 = cy + r * Math.sin(startAngle);
+    const x2 = cx + r * Math.cos(endAngle),   y2 = cy + r * Math.sin(endAngle);
+    const ix1 = cx + inner * Math.cos(startAngle), iy1 = cy + inner * Math.sin(startAngle);
+    const ix2 = cx + inner * Math.cos(endAngle),   iy2 = cy + inner * Math.sin(endAngle);
+    const large = angle > Math.PI ? 1 : 0;
+    const color = PIZZA_COLORS[i % PIZZA_COLORS.length];
+    slices += `<path d="M${ix1},${iy1} L${x1},${y1} A${r},${r} 0 ${large},1 ${x2},${y2} L${ix2},${iy2} A${inner},${inner} 0 ${large},0 ${ix1},${iy1} Z" fill="${color}" stroke="white" stroke-width="2"/>`;
+    startAngle = endAngle;
+  });
+
+  // Center label
+  slices += `<text x="100" y="96" text-anchor="middle" font-family="DM Serif Display,serif" font-size="18" fill="#1C1C1E">${fmt(total).replace('R$ ','R$')}</text>`;
+  slices += `<text x="100" y="114" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" fill="#8E8E93">total gasto</text>`;
+  svg.innerHTML = slices;
+
+  // Legend
+  legend.innerHTML = cats.map((cat, i) => {
+    const pct = ((vals[i]/total)*100).toFixed(1);
+    const color = PIZZA_COLORS[i % PIZZA_COLORS.length];
+    const nome = cat.replace(/^[^ ]+ /,''); // remove emoji prefix
+    return `<div class="legend-item">
+      <div class="legend-dot" style="background:${color}"></div>
+      <span class="legend-label">${nome}</span>
+      <span class="legend-pct">${pct}%</span>
+      <span style="font-size:12px;color:var(--text3)">${fmt(vals[i])}</span>
+    </div>`;
+  }).join('');
+}
+
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+
+function installPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('install-banner').style.display = 'none';
+  });
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+currentMonth = new Date().getMonth();
+const MESES_FULL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+document.getElementById('current-month-label').textContent = MESES[currentMonth]+' 2026';
+renderDashboard();
+</script>
+</body>
+</html>
